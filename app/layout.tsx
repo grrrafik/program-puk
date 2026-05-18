@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Enriqueta, Geist } from "next/font/google";
+import { Enriqueta, Geist, Roboto_Slab } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -9,6 +9,12 @@ const geistSans = Geist({
 
 const enriqueta = Enriqueta({
   variable: "--font-enriqueta",
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+});
+
+const robotoSlab = Roboto_Slab({
+  variable: "--font-roboto-slab",
   subsets: ["latin"],
   weight: ["400", "500", "700"],
 });
@@ -26,7 +32,7 @@ export default function RootLayout({
   return (
     <html
       lang="cs"
-      className={`${geistSans.variable} ${enriqueta.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${enriqueta.variable} ${robotoSlab.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

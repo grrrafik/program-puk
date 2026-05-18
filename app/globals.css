@@ -34,6 +34,7 @@
   --color-button-surface: var(--button-surface);
   --font-sans: var(--font-geist-sans);
   --font-display: var(--font-enriqueta);
+  --font-slab: var(--font-roboto-slab);
 }
 
 * {
