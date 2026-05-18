@@ -1,11 +1,9 @@
 import type {
+  BookingAvailabilityByDate,
   BookingCalendarCell,
-  BookingDayStatus,
   BookingMonthModel,
 } from "@/lib/booking/types";
 
-const WEEK_START_INDEX = 1;
-const WEEK_LENGTH = 7;
 const GRID_CELL_COUNT = 42;
 
 const MONTH_LABEL_FORMATTER = new Intl.DateTimeFormat("cs-CZ", {
@@ -25,19 +23,6 @@ const SELECTED_DATE_FORMATTER = new Intl.DateTimeFormat("cs-CZ", {
 
 export const CZECH_WEEKDAY_INITIALS = ["P", "Ú", "S", "Č", "P", "S", "N"];
 
-const PLACEHOLDER_UNAVAILABLE_DATES = new Set([
-  "2026-04-14",
-  "2026-04-16",
-  "2026-04-19",
-  "2026-05-07",
-  "2026-05-15",
-  "2026-05-21",
-  "2026-05-22",
-  "2026-06-16",
-  "2026-06-18",
-  "2026-06-23",
-]);
-
 export function createMonthDate(year: number, monthIndex: number) {
   return new Date(year, monthIndex, 1);
 }
@@ -46,11 +31,41 @@ export function addMonths(date: Date, offset: number) {
   return new Date(date.getFullYear(), date.getMonth() + offset, 1);
 }
 
-export function toIsoDate(date: Date) {
+export function toLocalDateKey(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+export function parseLocalDate(dateString: string) {
+  const [year, month, day] = dateString.split("-").map(Number);
+
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    throw new Error(`Invalid local date: ${dateString}`);
+  }
+
+  return new Date(year, month - 1, day);
+}
+
+export function parseMonthKey(value: string) {
+  const [yearValue, monthValue] = value.split("-");
+  const year = Number(yearValue);
+  const month = Number(monthValue);
+
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+    return null;
+  }
+
+  return createMonthDate(year, month - 1);
 }
 
 function getCzechWeekdayIndex(date: Date) {
@@ -58,18 +73,17 @@ function getCzechWeekdayIndex(date: Date) {
 }
 
 function getLeadingEmptyCellCount(monthDate: Date) {
-  return (getCzechWeekdayIndex(monthDate) - WEEK_START_INDEX + WEEK_LENGTH) % WEEK_LENGTH;
+  return getCzechWeekdayIndex(monthDate);
 }
 
 function getDaysInMonth(monthDate: Date) {
   return new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate();
 }
 
-function getPlaceholderStatus(isoDate: string): BookingDayStatus {
-  return PLACEHOLDER_UNAVAILABLE_DATES.has(isoDate) ? "unavailable" : "available";
-}
-
-export function buildMonthModel(monthDate: Date): BookingMonthModel {
+export function buildMonthModel(
+  monthDate: Date,
+  availabilityByDate: BookingAvailabilityByDate = {}
+): BookingMonthModel {
   const leadingEmptyCellCount = getLeadingEmptyCellCount(monthDate);
   const daysInMonth = getDaysInMonth(monthDate);
   const cells: BookingCalendarCell[] = [];
@@ -83,7 +97,7 @@ export function buildMonthModel(monthDate: Date): BookingMonthModel {
 
   for (let dayNumber = 1; dayNumber <= daysInMonth; dayNumber += 1) {
     const dayDate = new Date(monthDate.getFullYear(), monthDate.getMonth(), dayNumber);
-    const isoDate = toIsoDate(dayDate);
+    const isoDate = toLocalDateKey(dayDate);
 
     cells.push({
       key: isoDate,
@@ -91,7 +105,7 @@ export function buildMonthModel(monthDate: Date): BookingMonthModel {
       date: dayDate,
       isoDate,
       dayNumber,
-      status: getPlaceholderStatus(isoDate),
+      status: availabilityByDate[isoDate] ?? "available",
       isCurrentMonth: true,
     });
   }
@@ -112,9 +126,13 @@ export function buildMonthModel(monthDate: Date): BookingMonthModel {
   };
 }
 
-export function buildVisibleMonths(baseMonthDate: Date, count: number) {
+export function buildVisibleMonths(
+  baseMonthDate: Date,
+  count: number,
+  availabilityByDate: BookingAvailabilityByDate = {}
+) {
   return Array.from({ length: count }, (_, index) =>
-    buildMonthModel(addMonths(baseMonthDate, index))
+    buildMonthModel(addMonths(baseMonthDate, index), availabilityByDate)
   );
 }
 

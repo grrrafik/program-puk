@@ -3,7 +3,26 @@ export type BookingShowOption = {
   label: string;
 };
 
-export type BookingDayStatus = "available" | "unavailable";
+export type BookingShowDictionaryEntry = {
+  code: string;
+  title: string;
+};
+
+export type BookingDayStatus = "available" | "playing" | "unavailable";
+
+export type BookingAvailabilityByDate = Record<string, BookingDayStatus>;
+
+export type BookingRestrictionStatus = "obsazeno" | "omezene";
+
+export type BookingRestriction = {
+  fromDate: string | null;
+  toDate: string | null;
+  weekday: string | null;
+  status: BookingRestrictionStatus;
+  maxKm: number | null;
+  showCode: string;
+  note: string | null;
+};
 
 export type BookingCalendarCell =
   | {
@@ -26,4 +45,16 @@ export type BookingMonthModel = {
   monthLabel: string;
   yearLabel: string;
   cells: BookingCalendarCell[];
+};
+
+export type BookingAvailabilityRequest = {
+  baseMonth: string;
+  monthCount: number;
+  postcode: string;
+  showCode: string;
+};
+
+export type BookingAvailabilityResponse = {
+  availabilityByDate: BookingAvailabilityByDate;
+  errorMessage?: string;
 };

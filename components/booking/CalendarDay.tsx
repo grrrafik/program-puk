@@ -15,17 +15,18 @@ export function CalendarDay({ cell, isMuted, onClick }: CalendarDayProps) {
     );
   }
 
-  const isUnavailable = cell.status === "unavailable";
+  const cellStyle =
+    cell.status === "playing" || cell.status === "unavailable"
+      ? "bg-[color:var(--color-accent)] text-[color:var(--color-date-text)]"
+      : "bg-[color:var(--color-surface)] text-[color:var(--color-foreground)]";
 
   return (
     <button
       type="button"
       onClick={() => onClick(cell)}
-      className={`aspect-square text-center font-[var(--font-roboto-slab)] text-[0.98rem] leading-none transition-opacity md:text-[1.08rem] ${
-        isUnavailable
-          ? "bg-[color:var(--color-accent)] text-[color:var(--color-date-text)]"
-          : "bg-[color:var(--color-surface)] text-[color:var(--color-foreground)]"
-      } ${isMuted ? "opacity-45" : "opacity-100 hover:opacity-92"}`}
+      className={`aspect-square text-center font-[var(--font-roboto-slab)] text-[0.98rem] leading-none transition-opacity md:text-[1.08rem] ${cellStyle} ${
+        isMuted ? "opacity-45" : "opacity-100 hover:opacity-92"
+      }`}
       aria-disabled={isMuted ? "true" : undefined}
     >
       {cell.dayNumber}
