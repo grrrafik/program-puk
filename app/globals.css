@@ -1,26 +1,66 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: transparent;
+  --foreground: #583726;
+  --muted: #6b4b38;
+  --border: #c8a971;
+  --border-strong: #583726;
+  --surface: #ffe19d;
+  --surface-strong: #ffe19d;
+  --surface-muted: #f7ead0;
+  --chip: #f2d89d;
+  --accent: #583726;
+  --accent-strong: #40271b;
+  --date-block: #583726;
+  --date-text: #ffe19d;
+  --button-surface: rgba(255, 255, 255, 0.92);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-surface-muted: var(--surface-muted);
+  --color-chip: var(--chip);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-date-block: var(--date-block);
+  --color-date-text: var(--date-text);
+  --color-button-surface: var(--button-surface);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-enriqueta);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--background);
 }
 
 body {
-  background: var(--background);
+  background: transparent;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  cursor: pointer;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-enriqueta), Georgia, serif;
 }
