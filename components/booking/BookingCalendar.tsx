@@ -1,15 +1,15 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { BookingFilters } from "@/components/booking/BookingFilters";
-import { BookingSelectionModal } from "@/components/booking/BookingSelectionModal";
+import { BookingRequestForm } from "@/components/booking/BookingRequestForm";
 import { CalendarMonth } from "@/components/booking/CalendarMonth";
 import {
   addMonths,
   buildVisibleMonths,
   createMonthDate,
-  formatBookingSelection,
+  formatSelectedBookingDate,
   toLocalDateKey,
 } from "@/lib/booking/calendar";
 import { BOOKING_VISIBLE_MONTH_COUNT } from "@/lib/booking/constants";
@@ -17,41 +17,53 @@ import type {
   BookingAvailabilityByDate,
   BookingAvailabilityResponse,
   BookingCalendarCell,
+  BookingShowMetadata,
   BookingShowOption,
 } from "@/lib/booking/types";
 
 type BookingCalendarProps = {
   shows: BookingShowOption[];
+  todayDateKey: string;
 };
 
 const INITIAL_MONTH = createMonthDate(2026, 3);
 
-export function BookingCalendar({ shows }: BookingCalendarProps) {
+export function BookingCalendar({ shows, todayDateKey }: BookingCalendarProps) {
   const [selectedShow, setSelectedShow] = useState(shows[0]?.value ?? "any");
   const [postcode, setPostcode] = useState("");
   const [appliedPostcode, setAppliedPostcode] = useState("");
   const [baseMonthDate, setBaseMonthDate] = useState(INITIAL_MONTH);
   const [postcodeMessage, setPostcodeMessage] = useState("");
-  const [selectionMessage, setSelectionMessage] = useState<string | null>(null);
   const [availabilityByDate, setAvailabilityByDate] =
     useState<BookingAvailabilityByDate>({});
   const [isLoadingAvailability, setIsLoadingAvailability] = useState(false);
   const [hasResolvedAvailability, setHasResolvedAvailability] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [bookedDayMessage, setBookedDayMessage] = useState("");
   const requestSequenceRef = useRef(0);
+  const bookedDayMessageTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const visibleMonths = useMemo(
-    () => buildVisibleMonths(baseMonthDate, BOOKING_VISIBLE_MONTH_COUNT, availabilityByDate),
-    [availabilityByDate, baseMonthDate]
+    () =>
+      buildVisibleMonths(
+        baseMonthDate,
+        BOOKING_VISIBLE_MONTH_COUNT,
+        todayDateKey,
+        availabilityByDate
+      ),
+    [availabilityByDate, baseMonthDate, todayDateKey]
   );
 
-  const selectedShowLabel =
-    shows.find((show) => show.value === selectedShow)?.label ?? "jakékoli";
+  const selectedShowOption =
+    shows.find((show) => show.value === selectedShow) ?? null;
+  const selectedShowLabel = selectedShowOption?.label ?? "jakékoli";
   const isPostcodeValid = /^\d{5}$/.test(postcode);
   const isCalendarActive =
     appliedPostcode !== "" &&
     appliedPostcode === postcode &&
     hasResolvedAvailability &&
     !isLoadingAvailability;
+  const selectedDateKey = selectedDate ? toLocalDateKey(selectedDate) : null;
 
   async function loadAvailability(
     nextPostcode: string,
@@ -83,6 +95,7 @@ export function BookingCalendar({ shows }: BookingCalendarProps) {
         setAvailabilityByDate({});
         setAppliedPostcode("");
         setHasResolvedAvailability(false);
+        setSelectedDate(null);
         setPostcodeMessage(
           payload.errorMessage ?? "Dostupnost se nepodařilo načíst."
         );
@@ -101,6 +114,7 @@ export function BookingCalendar({ shows }: BookingCalendarProps) {
       setAvailabilityByDate({});
       setAppliedPostcode("");
       setHasResolvedAvailability(false);
+      setSelectedDate(null);
       setPostcodeMessage("Dostupnost se nepodařilo načíst.");
     } finally {
       if (requestSequenceRef.current === requestId) {
@@ -115,6 +129,7 @@ export function BookingCalendar({ shows }: BookingCalendarProps) {
     setAppliedPostcode("");
     setHasResolvedAvailability(false);
     setIsLoadingAvailability(false);
+    setSelectedDate(null);
   }
 
   function handleApplyPostcode() {
@@ -124,28 +139,40 @@ export function BookingCalendar({ shows }: BookingCalendarProps) {
       return;
     }
 
+    setSelectedDate(null);
     void loadAvailability(postcode, selectedShow, baseMonthDate);
   }
 
   function handleDayClick(cell: Extract<BookingCalendarCell, { type: "day" }>) {
-    if (!isCalendarActive) {
-      setPostcodeMessage("Je nutné vložit PSČ, díky.");
+    if (!isCalendarActive || cell.status !== "available" || cell.isPast) {
       return;
     }
 
     setPostcodeMessage("");
+    setBookedDayMessage("");
+    setSelectedDate(cell.date);
+  }
 
-    if (cell.status !== "available") {
+  function handleUnavailableDayClick(cell: Extract<BookingCalendarCell, { type: "day" }>) {
+    if (cell.isPast || cell.status === "available") {
       return;
     }
 
-    const showLabel =
-      selectedShow === "any" ? "jakékoli představení" : selectedShowLabel;
-    setSelectionMessage(formatBookingSelection(cell.date, showLabel));
+    setBookedDayMessage("Termín obsazen");
+
+    if (bookedDayMessageTimeoutRef.current !== null) {
+      clearTimeout(bookedDayMessageTimeoutRef.current);
+    }
+
+    bookedDayMessageTimeoutRef.current = setTimeout(() => {
+      setBookedDayMessage("");
+      bookedDayMessageTimeoutRef.current = null;
+    }, 1800);
   }
 
   function handleShowChange(nextShow: string) {
     setSelectedShow(nextShow);
+    setSelectedDate(null);
 
     if (appliedPostcode !== "" && appliedPostcode === postcode && hasResolvedAvailability) {
       void loadAvailability(postcode, nextShow, baseMonthDate);
@@ -171,60 +198,86 @@ export function BookingCalendar({ shows }: BookingCalendarProps) {
     }
   }
 
+  const selectedShowSummary =
+    selectedShow === "any" ? "domluvíme podle možností" : selectedShowLabel;
+  const selectedShowMetadata: BookingShowMetadata | null =
+    selectedShow === "any" ? null : selectedShowOption?.metadata ?? null;
+
+  useEffect(() => {
+    return () => {
+      if (bookedDayMessageTimeoutRef.current !== null) {
+        clearTimeout(bookedDayMessageTimeoutRef.current);
+      }
+    };
+  }, []);
+
   return (
-    <>
-      <div className="space-y-4">
-        <BookingFilters
-          shows={shows}
-          selectedShow={selectedShow}
-          postcode={postcode}
-          isPostcodeValid={isPostcodeValid}
-          onShowChange={handleShowChange}
-          onPostcodeChange={handlePostcodeChange}
-          onApplyPostcode={handleApplyPostcode}
-        />
+    <div className="space-y-3 md:space-y-3.5">
+      <BookingFilters
+        shows={shows}
+        selectedShow={selectedShow}
+        postcode={postcode}
+        isPostcodeValid={isPostcodeValid}
+        onShowChange={handleShowChange}
+        onPostcodeChange={handlePostcodeChange}
+        onApplyPostcode={handleApplyPostcode}
+      />
 
-        {postcodeMessage ? (
-          <p className="text-sm text-[color:var(--color-accent)]">
-            {postcodeMessage}
-          </p>
-        ) : null}
+      {postcodeMessage ? (
+        <p className="text-sm text-[color:var(--color-accent)]">
+          {postcodeMessage}
+        </p>
+      ) : null}
 
-        <div className="grid gap-5 md:grid-cols-3 md:gap-7 lg:gap-9">
-          {visibleMonths.map((month, index) => (
-            <CalendarMonth
-              key={month.key}
-              month={month}
-              isMuted={!isCalendarActive}
-              onDayClick={handleDayClick}
-              className={index === 0 ? "" : "hidden md:block"}
-            />
-          ))}
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => handleMonthChange(-1)}
-            className="border border-[color:var(--color-accent)] bg-[color:var(--color-accent)] px-2.5 py-1.5 font-[var(--font-enriqueta)] text-[1.1rem] leading-none text-[color:var(--color-date-text)]"
-          >
-            předchozí měsíc
-          </button>
-          <button
-            type="button"
-            onClick={() => handleMonthChange(1)}
-            className="border border-[color:var(--color-accent)] bg-[color:var(--color-accent)] px-2.5 py-1.5 font-[var(--font-enriqueta)] text-[1.1rem] leading-none text-[color:var(--color-date-text)]"
-          >
-            další měsíc
-          </button>
-        </div>
+      <div className="grid gap-4 md:grid-cols-3 md:gap-5 lg:gap-6">
+        {visibleMonths.map((month, index) => (
+          <CalendarMonth
+            key={month.key}
+            month={month}
+            isMuted={!isCalendarActive}
+            selectedDateKey={selectedDateKey}
+            onDayClick={handleDayClick}
+            onUnavailableDayClick={handleUnavailableDayClick}
+            className={index === 0 ? "" : "hidden md:block"}
+          />
+        ))}
       </div>
 
-      <BookingSelectionModal
-        isOpen={selectionMessage !== null}
-        message={selectionMessage ?? ""}
-        onClose={() => setSelectionMessage(null)}
-      />
-    </>
+      {bookedDayMessage ? (
+        <div className="flex justify-center">
+          <p
+            aria-live="polite"
+            className="text-center text-[0.82rem] text-[color:var(--color-accent)]"
+          >
+            {bookedDayMessage}
+          </p>
+        </div>
+      ) : null}
+
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => handleMonthChange(-1)}
+          className="border border-[color:var(--color-accent)] bg-[color:var(--color-accent)] px-2 py-1.5 font-[var(--font-enriqueta)] text-[0.98rem] leading-none text-[color:var(--color-date-text)] md:text-[1.04rem]"
+        >
+          předchozí měsíc
+        </button>
+        <button
+          type="button"
+          onClick={() => handleMonthChange(1)}
+          className="border border-[color:var(--color-accent)] bg-[color:var(--color-accent)] px-2 py-1.5 font-[var(--font-enriqueta)] text-[0.98rem] leading-none text-[color:var(--color-date-text)] md:text-[1.04rem]"
+        >
+          další měsíc
+        </button>
+      </div>
+
+      {selectedDate ? (
+        <BookingRequestForm
+          selectedDateLabel={formatSelectedBookingDate(selectedDate)}
+          selectedShowLabel={selectedShowSummary}
+          selectedShowMetadata={selectedShowMetadata}
+        />
+      ) : null}
+    </div>
   );
 }

@@ -1,11 +1,20 @@
+export type BookingShowMetadata = {
+  ageRecommendation: string | null;
+  duration: string | null;
+  preparationTime: string | null;
+  note: string | null;
+};
+
 export type BookingShowOption = {
   value: string;
   label: string;
+  metadata?: BookingShowMetadata | null;
 };
 
 export type BookingShowDictionaryEntry = {
   code: string;
   title: string;
+  metadata: BookingShowMetadata;
 };
 
 export type BookingDayStatus = "available" | "playing" | "unavailable";
@@ -33,10 +42,11 @@ export type BookingCalendarCell =
       key: string;
       type: "day";
       date: Date;
-      isoDate: string;
+      dateKey: string;
       dayNumber: number;
       status: BookingDayStatus;
       isCurrentMonth: true;
+      isPast: boolean;
     };
 
 export type BookingMonthModel = {

@@ -7,41 +7,47 @@ import type { BookingCalendarCell, BookingMonthModel } from "@/lib/booking/types
 type CalendarMonthProps = {
   month: BookingMonthModel;
   isMuted: boolean;
+  selectedDateKey: string | null;
   onDayClick: (cell: Extract<BookingCalendarCell, { type: "day" }>) => void;
+  onUnavailableDayClick: (cell: Extract<BookingCalendarCell, { type: "day" }>) => void;
   className?: string;
 };
 
 export function CalendarMonth({
   month,
   isMuted,
+  selectedDateKey,
   onDayClick,
+  onUnavailableDayClick,
   className,
 }: CalendarMonthProps) {
   return (
     <section className={className}>
-      <div className="space-y-1.5">
-        <div className="flex items-end justify-between gap-2 border-b border-[color:var(--color-border-strong)] pb-1">
-          <h2 className="font-[var(--font-roboto-slab)] text-[1.2rem] leading-none font-bold text-[color:var(--color-foreground)] md:text-[1.4rem]">
+      <div className="space-y-1">
+        <div className="flex items-end justify-between gap-2 border-b border-[color:var(--color-border-strong)] pb-0.5">
+          <h2 className="font-[var(--font-roboto-slab)] text-[1.02rem] leading-none font-bold text-[color:var(--color-foreground)] md:text-[1.22rem]">
             {month.monthLabel}
           </h2>
-          <p className="font-[var(--font-roboto-slab)] text-[1.05rem] leading-none text-[color:var(--color-foreground)] md:text-[1.2rem]">
+          <p className="font-[var(--font-roboto-slab)] text-[0.94rem] leading-none text-[color:var(--color-foreground)] md:text-[1.08rem]">
             {month.yearLabel}
           </p>
         </div>
 
-        <div className="grid grid-cols-7 gap-2.5 text-center font-[var(--font-roboto-slab)] text-[0.82rem] text-[color:var(--color-muted)] md:text-[0.94rem]">
+        <div className="grid grid-cols-7 gap-2 text-center font-[var(--font-roboto-slab)] text-[0.72rem] text-[color:var(--color-muted)] md:text-[0.82rem]">
           {CZECH_WEEKDAY_INITIALS.map((weekday) => (
             <div key={`${month.key}-${weekday}`}>{weekday}</div>
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-2.5">
+        <div className="grid grid-cols-7 gap-2">
           {month.cells.map((cell) => (
             <CalendarDay
               key={cell.key}
               cell={cell}
               isMuted={isMuted}
+              isSelected={cell.type === "day" && cell.dateKey === selectedDateKey}
               onClick={onDayClick}
+              onUnavailableDayClick={onUnavailableDayClick}
             />
           ))}
         </div>

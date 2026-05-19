@@ -82,6 +82,7 @@ function getDaysInMonth(monthDate: Date) {
 
 export function buildMonthModel(
   monthDate: Date,
+  todayDateKey: string,
   availabilityByDate: BookingAvailabilityByDate = {}
 ): BookingMonthModel {
   const leadingEmptyCellCount = getLeadingEmptyCellCount(monthDate);
@@ -97,16 +98,17 @@ export function buildMonthModel(
 
   for (let dayNumber = 1; dayNumber <= daysInMonth; dayNumber += 1) {
     const dayDate = new Date(monthDate.getFullYear(), monthDate.getMonth(), dayNumber);
-    const isoDate = toLocalDateKey(dayDate);
+    const dateKey = toLocalDateKey(dayDate);
 
     cells.push({
-      key: isoDate,
+      key: dateKey,
       type: "day",
       date: dayDate,
-      isoDate,
+      dateKey,
       dayNumber,
-      status: availabilityByDate[isoDate] ?? "available",
+      status: availabilityByDate[dateKey] ?? "available",
       isCurrentMonth: true,
+      isPast: dateKey < todayDateKey,
     });
   }
 
@@ -129,13 +131,14 @@ export function buildMonthModel(
 export function buildVisibleMonths(
   baseMonthDate: Date,
   count: number,
+  todayDateKey: string,
   availabilityByDate: BookingAvailabilityByDate = {}
 ) {
   return Array.from({ length: count }, (_, index) =>
-    buildMonthModel(addMonths(baseMonthDate, index), availabilityByDate)
+    buildMonthModel(addMonths(baseMonthDate, index), todayDateKey, availabilityByDate)
   );
 }
 
-export function formatBookingSelection(date: Date, showTitle: string) {
-  return `Vybrali jste ${SELECTED_DATE_FORMATTER.format(date)}, představení ${showTitle}!`;
+export function formatSelectedBookingDate(date: Date) {
+  return SELECTED_DATE_FORMATTER.format(date);
 }
