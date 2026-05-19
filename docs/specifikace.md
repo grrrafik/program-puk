@@ -1,174 +1,323 @@
-# Divadlo PUK — Technical Specification
+# Divadlo PUK — Technická specifikace
 
-## Project Goal
+## Cíl projektu
 
-Build a frontend prototype for Divadlo PUK using:
+Vytvořit frontendový prototyp rezervačního systému Divadla PUK pomocí:
 
-* Next.js
-* TypeScript
-* App Router
+- Next.js
+- TypeScript
+- App Router
+- Tailwind CSS
 
-Current stage:
+Aktuální stav:
+- localhost prototyp
+- zatím NE WordPress plugin
 
-* localhost prototype only
-* NOT a WordPress plugin yet
-
-The system will later become a WordPress plugin.
+Systém bude později exportován jako WordPress plugin kompatibilní s Divi.
 
 ---
 
-# Data Sources
+# Datové zdroje
 
-Use public Google Sheets CSV exports.
+Používat veřejné Google Sheets CSV exporty.
 
-## Program data
+## Program představení
 
 https://docs.google.com/spreadsheets/d/1E2Yc26eDoTc3Tr_se98vlYkrXkb0LnwC/edit?gid=386544968#gid=386544968
 
-## Booking restrictions
+Použití:
+- veřejný program
+- obsazené termíny v kalendáři
+
+---
+
+## Kdy to nejde
 
 https://docs.google.com/spreadsheets/d/1E2Yc26eDoTc3Tr_se98vlYkrXkb0LnwC/edit?gid=1997510678#gid=1997510678
 
-## Plugin settings
+Použití:
+- restrikce dostupnosti
+- omezení podle dnů
+- omezení podle vzdálenosti
+
+---
+
+## Nastavení pluginu
 
 https://docs.google.com/spreadsheets/d/1E2Yc26eDoTc3Tr_se98vlYkrXkb0LnwC/edit?gid=151718304#gid=151718304
 
-## Show dictionary
+Použití:
+- výchozí PSČ
+- budoucí konfigurace systému
+
+---
+
+## Číselník představení
 
 https://docs.google.com/spreadsheets/d/1E2Yc26eDoTc3Tr_se98vlYkrXkb0LnwC/edit?gid=1777851307#gid=1777851307
 
----
-
-# Mockups
-
-Use:
-
-* /mockups/program.jpg
-* /mockups/objednavka.jpg
-
-These mockups are the primary visual reference.
-
-Do not redesign the interface.
-Do not invent different UX.
+Použití:
+- seznam repertoáru
+- interní show codes
+- booking selector
 
 ---
 
-# Current Stage
+# Mockupy
 
-Implement ONLY:
+Používat:
 
-* Google Sheets loading
-* Program page
-* Responsive layout
+- /mockups/program.jpg
+- /mockups/objednavka.jpg
 
-Do NOT implement yet:
+Mockupy jsou hlavní vizuální reference.
 
-* booking logic
-* postcode logic
-* forms
-* emails
-* WordPress export
+Ne:
+- redesign UI
+- SaaS estetika
+- startup styl
 
----
-
-# Program Rules
-
-## Public event
-
-Display:
-
-* date
-* time
-* title
-* venue
-* organizer website
-* ticket button
-
-## Private event
-
-Display:
-
-* date
-* title
-* text "neveřejné"
-
-Do not display:
-
-* venue
-* organizer website
-* tickets
+Ano:
+- editorial layout
+- divadelní tiskovina
+- kompaktní rytmus
+- vintage proporce
 
 ---
 
-# Past Events
+# Program
 
-Past events must:
+## Veřejné akce
 
-* remain visible
-* render with reduced opacity (0.5)
-
----
-
-# Architecture Rules
-
-Use:
-
-* reusable React components
-* TypeScript types
-* utility functions
-* clean modular architecture
-
-Prepare architecture for future:
-
-* booking calendar
-* postcode calculations
-* distance logic
-* forms
-* WordPress plugin export
+Zobrazit:
+- datum
+- čas
+- název
+- místo
+- odkaz „stránky pořadatele“
+- tlačítko vstupenek (jen pokud existuje URL)
 
 ---
 
-# Responsive Rules
+## Neveřejné akce
+
+Zobrazit:
+- datum
+- název
+- text „neveřejné“
+
+Nezobrazovat:
+- místo
+- URL pořadatele
+- vstupenky
+
+---
+
+# Minulé akce
+
+Minulé akce:
+- zůstávají viditelné
+- opacity cca 0.5
+
+---
+
+# Objednávkový systém
+
+Route:
+`/orders`
+
+Obsah:
+- selector představení
+- PSČ
+- tlačítko „Zobrazit“
+- legenda
+- kalendář dostupnosti
+
+---
+
+# Chování kalendáře
 
 Desktop:
+- 3 měsíce vedle sebe
 
-* 3 months visible side-by-side if possible
-
-Mobile:
-
-* single month view
-* navigation buttons below calendar
+Mobil:
+- 1 měsíc
+- navigace pod kalendářem
 
 ---
 
-# Styling
+# Aktivace kalendáře
 
-Use:
+Kalendář zůstává neaktivní dokud:
+- není zadáno validní PSČ
+- a není kliknuto na „Zobrazit“
 
-* Tailwind CSS
-
-Do NOT:
-
-* add unnecessary libraries
-* redesign UI
-* create custom animations
+Validní PSČ:
+- přesně 5 číslic
 
 ---
 
-# Postcode JSON
+# Typy dnů
 
-The project contains:
-
-/data/puk_psc_souradnice.json
-
-This file must:
-
-* stay backend-only
-* never be sent to browser
+## Hrajeme
+Tmavě hnědá:
+#583726
 
 ---
 
-# Important
+## Volný termín
+Béžová:
+#ffe19d
 
-Do not invent features outside specification.
-Keep implementation production-ready and modular.
+---
+
+## Prázdné buňky
+Pouze jemný béžový outline.
+
+---
+
+# Restrikce
+
+Zdroj:
+Google Sheets „Kdy to nejde“
+
+Typy:
+- obsazeno
+- omezeně
+
+---
+
+## obsazeno
+Den nelze objednat.
+
+---
+
+## omezeně
+Den lze objednat pouze:
+- do max km
+
+---
+
+# Výpočet vzdálenosti
+
+Zdroj:
+`/data/puk_psc_souradnice.json`
+
+Soubor:
+- backend-only
+- nikdy neposílat do browseru
+
+Výpočet:
+- Haversine distance
+- vzdušná vzdálenost × 1.44
+
+---
+
+# Datumová logika
+
+Nepoužívat:
+- toISOString()
+- new Date("YYYY-MM-DD")
+
+Používat:
+- parseLocalDate()
+- toLocalDateKey()
+
+Kvůli timezone problémům.
+
+---
+
+# Dny v týdnu
+
+JavaScript:
+
+- 0 = neděle
+- 1 = pondělí
+- 2 = úterý
+- 3 = středa
+- 4 = čtvrtek
+- 5 = pátek
+- 6 = sobota
+
+---
+
+# Show codes
+
+Používat interní kódy:
+
+- pejsek_kocicka
+- halo_jacicku
+- pohadka_ptaci
+- muslenka
+
+Speciální hodnota:
+- vsechny
+
+Neporovnávat display názvy.
+
+---
+
+# Typografie
+
+## Enriqueta
+Používat:
+- titulky
+- názvy představení
+- datumové boxy
+- buttony
+
+---
+
+## Roboto Slab
+Používat:
+- kalendář
+- měsíce
+- čísla dnů
+
+---
+
+# Architektura
+
+Používat:
+- reusable React components
+- TypeScript types
+- utility functions
+- čistou modulární strukturu
+
+Připravit architekturu pro:
+- formuláře
+- emaily
+- WordPress export
+- Divi integraci
+
+---
+
+# Budoucí formulář
+
+Bude obsahovat:
+- datum
+- představení
+- jméno
+- email
+- telefon
+- poznámka
+
+---
+
+# Budoucí emaily
+
+Po odeslání:
+- email divadlu
+- potvrzení návštěvníkovi
+
+---
+
+# Důležité
+
+Neimplementovat funkce mimo specifikaci.
+
+Zachovat:
+- produkční architekturu
+- modularitu
+- čistý frontend
+- neutrální background kompatibilní s Divi
