@@ -1,6 +1,7 @@
 import "server-only";
 
 type SendEmailParams = {
+  html?: string;
   subject: string;
   text: string;
   to: string[];
@@ -13,7 +14,7 @@ type ResendResponse = {
   id?: string;
 };
 
-export async function sendEmail({ subject, text, to }: SendEmailParams) {
+export async function sendEmail({ html, subject, text, to }: SendEmailParams) {
   const apiKey = process.env.RESEND_API_KEY?.trim() ?? "";
   const fromEmail = process.env.BOOKING_FROM_EMAIL?.trim() ?? "";
   const fromName = process.env.BOOKING_FROM_NAME?.trim() || "Divadlo PUK";
@@ -30,6 +31,7 @@ export async function sendEmail({ subject, text, to }: SendEmailParams) {
     },
     body: JSON.stringify({
       from: `${fromName} <${fromEmail}>`,
+      ...(html ? { html } : {}),
       subject,
       text,
       to,

@@ -36,6 +36,15 @@ function formatRoadDistance(estimatedRoadDistanceKm: number | null) {
   return estimatedRoadDistanceKm === null ? "" : String(Math.round(estimatedRoadDistanceKm));
 }
 
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 function fillClientConfirmationTemplate(
   template: string,
   selectedShowLabel: string,
@@ -95,7 +104,7 @@ function validatePayload(payload: BookingRequestPayload) {
   return null;
 }
 
-function buildTheatreEmailBody(args: {
+type TheatreEmailArgs = {
   address: string;
   audienceCount: string;
   email: string;
@@ -106,19 +115,46 @@ function buildTheatreEmailBody(args: {
   selectedDateLabel: string;
   selectedShowLabel: string;
   showStart: string;
-}) {
+};
+
+function buildTheatreEmailText(args: TheatreEmailArgs) {
   return [
     `Název představení: ${args.selectedShowLabel}`,
     `termín představení: ${args.selectedDateLabel}`,
-    `jméno a příjmení: ${args.name}`,
-    `adresa: ${args.address}`,
-    `odhad silničních km: ${formatRoadDistance(args.estimatedRoadDistanceKm)}`,
-    `email: ${args.email}`,
-    `tel.1: ${args.phone}`,
     `začátek představení: ${args.showStart}`,
     `počet diváků: ${args.audienceCount}`,
+    "",
+    `adresa: ${args.address}`,
+    `odhad silničních km: ${formatRoadDistance(args.estimatedRoadDistanceKm)}`,
+    "",
+    `jméno a příjmení: ${args.name}`,
+    `email: ${args.email}`,
+    `tel.: ${args.phone}`,
+    "",
     `poznámka: ${args.note}`,
   ].join("\n");
+}
+
+function buildTheatreEmailHtml(args: TheatreEmailArgs) {
+  const roadDistance = formatRoadDistance(args.estimatedRoadDistanceKm);
+
+  return [
+    "<div>",
+    `<p><strong>Název představení:</strong> <strong>${escapeHtml(args.selectedShowLabel)}</strong></p>`,
+    `<p><strong>termín představení:</strong> <strong>${escapeHtml(args.selectedDateLabel)}</strong></p>`,
+    `<p><strong>začátek představení:</strong> <strong>${escapeHtml(args.showStart)}</strong></p>`,
+    `<p><strong>počet diváků:</strong> <strong>${escapeHtml(args.audienceCount)}</strong></p>`,
+    "<p>&nbsp;</p>",
+    `<p><strong>adresa:</strong> ${escapeHtml(args.address)}</p>`,
+    `<p><strong>odhad silničních km:</strong> <strong>${escapeHtml(roadDistance)}</strong></p>`,
+    "<p>&nbsp;</p>",
+    `<p><strong>jméno a příjmení:</strong> <strong>${escapeHtml(args.name)}</strong></p>`,
+    `<p><strong>email:</strong> <strong>${escapeHtml(args.email)}</strong></p>`,
+    `<p><strong>tel.:</strong> <strong>${escapeHtml(args.phone)}</strong></p>`,
+    "<p>&nbsp;</p>",
+    `<p><strong>poznámka:</strong> ${escapeHtml(args.note)}</p>`,
+    "</div>",
+  ].join("");
 }
 
 export async function POST(request: Request) {
@@ -156,7 +192,7 @@ export async function POST(request: Request) {
       parseLocalDate(normalizeValue(payload.selectedDateKey))
     );
 
-    const theatreEmailBody = buildTheatreEmailBody({
+    const theatreEmail = {
       address: normalizeValue(payload.address),
       audienceCount: normalizeOptionalValue(normalizeValue(payload.audienceCount)),
       email: normalizeValue(payload.email),
@@ -167,11 +203,12 @@ export async function POST(request: Request) {
       selectedDateLabel,
       selectedShowLabel: normalizeValue(payload.selectedShowLabel),
       showStart: normalizeOptionalValue(normalizeValue(payload.showStart)),
-    });
+    };
 
     await sendEmail({
+      html: buildTheatreEmailHtml(theatreEmail),
       subject: THEATRE_EMAIL_SUBJECT,
-      text: theatreEmailBody,
+      text: buildTheatreEmailText(theatreEmail),
       to: [
         settings.primaryEmail,
         ...(settings.backupEmail ? [settings.backupEmail] : []),

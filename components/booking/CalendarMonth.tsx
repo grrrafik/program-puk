@@ -34,8 +34,8 @@ export function CalendarMonth({
         </div>
 
         <div className="grid grid-cols-7 gap-2 text-center font-[var(--font-roboto-slab)] text-[0.72rem] text-[color:var(--color-muted)] md:text-[0.82rem]">
-          {CZECH_WEEKDAY_INITIALS.map((weekday) => (
-            <div key={`${month.key}-${weekday}`}>{weekday}</div>
+          {CZECH_WEEKDAY_INITIALS.map((weekday, index) => (
+            <div key={`${month.key}-weekday-${index}-${weekday}`}>{weekday}</div>
           ))}
         </div>
 

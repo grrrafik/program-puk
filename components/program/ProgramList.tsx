@@ -18,20 +18,29 @@ export function ProgramList({ events }: ProgramListProps) {
   const monthOptions = getProgramMonthOptions();
   const yearOptions = getProgramYearOptions(events);
   const initialEvent = events[0];
-  const [selectedMonth, setSelectedMonth] = useState(
-    initialEvent?.monthKey ?? monthOptions[0]?.value ?? "01"
-  );
-  const [selectedYear, setSelectedYear] = useState(
-    initialEvent?.yearKey ?? yearOptions[0]?.value ?? ""
-  );
+  const currentDate = new Date();
+  const currentMonthKey = String(currentDate.getMonth() + 1).padStart(2, "0");
+  const currentYearKey = String(currentDate.getFullYear());
+  const defaultMonth =
+    monthOptions.find((option) => option.value === currentMonthKey)?.value ??
+    initialEvent?.monthKey ??
+    monthOptions[0]?.value ??
+    "01";
+  const defaultYear =
+    yearOptions.find((option) => option.value === currentYearKey)?.value ??
+    initialEvent?.yearKey ??
+    yearOptions[0]?.value ??
+    "";
+  const [selectedMonth, setSelectedMonth] = useState(defaultMonth);
+  const [selectedYear, setSelectedYear] = useState(defaultYear);
 
   const filteredEvents = events.filter(
     (event) => event.monthKey === selectedMonth && event.yearKey === selectedYear
   );
 
   return (
-    <div className="space-y-3">
-      <div className="grid max-w-[25rem] gap-2 md:grid-cols-[minmax(0,1fr)_8rem]">
+    <div className="space-y-3 md:space-y-4">
+      <div className="grid max-w-[20.9rem] gap-1.5 md:grid-cols-[minmax(0,12.6rem)_7.5rem]">
         <MonthFilter
           id="month-filter"
           label="měsíc"
@@ -49,7 +58,7 @@ export function ProgramList({ events }: ProgramListProps) {
       </div>
 
       {filteredEvents.length > 0 ? (
-        <div className="space-y-1.5">
+        <div className="space-y-3.5 md:space-y-2">
           {filteredEvents.map((event) => (
             <ProgramCard key={event.id} event={event} />
           ))}

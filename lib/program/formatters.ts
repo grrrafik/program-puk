@@ -30,7 +30,15 @@ export function formatEventDate(date: string) {
 }
 
 export function formatEventTime(time: string) {
-  return time.replace(":", ".");
+  const normalizedTime = time.trim();
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(normalizedTime);
+
+  if (match !== null) {
+    const [, hours, minutes] = match;
+    return `${hours.padStart(2, "0")}.${minutes}`;
+  }
+
+  return normalizedTime.replaceAll(":", ".");
 }
 
 export function getMonthName(monthNumber: number) {

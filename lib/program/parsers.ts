@@ -17,14 +17,34 @@ function normalizeOptionalValue(value: string) {
   return trimmedValue === "" ? null : trimmedValue;
 }
 
+function normalizeOptionalTimeValue(value: string) {
+  const trimmedValue = normalizeValue(value);
+
+  if (trimmedValue === "") {
+    return null;
+  }
+
+  const match = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(trimmedValue);
+
+  if (match === null) {
+    return trimmedValue;
+  }
+
+  const [, hours, minutes] = match;
+  return `${hours.padStart(2, "0")}:${minutes}`;
+}
+
 function normalizeVisibility(value: string): ProgramVisibility {
   return normalizeValue(value).toUpperCase() === "ANO" ? "public" : "private";
 }
 
 function toEventDateTime(date: string, time: string | null, endOfDay: boolean) {
   const [year, month, day] = date.split("-").map(Number);
-  const [hours, minutes] =
-    time?.split(":").map(Number) ?? (endOfDay ? [23, 59] : [0, 0]);
+  const [hours, minutes] = time
+    ? time.split(":").slice(0, 2).map(Number)
+    : endOfDay
+      ? [23, 59]
+      : [0, 0];
 
   return new Date(year, month - 1, day, hours, minutes, 0, 0);
 }
@@ -35,7 +55,7 @@ function mapProgramRow(record: CsvRecord, index: number, now: Date): ProgramEven
     title: normalizeValue(record[PROGRAM_HEADERS.title] ?? ""),
     visibility: normalizeVisibility(record[PROGRAM_HEADERS.public] ?? ""),
     date: normalizeValue(record[PROGRAM_HEADERS.date] ?? ""),
-    time: normalizeOptionalValue(record[PROGRAM_HEADERS.time] ?? ""),
+    time: normalizeOptionalTimeValue(record[PROGRAM_HEADERS.time] ?? ""),
     venue: normalizeOptionalValue(record[PROGRAM_HEADERS.venue] ?? ""),
     organizerWebsite: normalizeOptionalValue(
       record[PROGRAM_HEADERS.organizerWebsite] ?? ""
