@@ -4,6 +4,15 @@ import { useRef, useState } from "react";
 
 import type { BookingShowMetadata } from "@/lib/booking/types";
 
+const bookingLabelClassName =
+  "block font-[var(--font-enriqueta)] text-[1.08rem] leading-none font-bold text-[color:var(--color-foreground)] md:text-[1.22rem]";
+
+const bookingInputClassName =
+  "h-[2.45rem] w-full border border-[color:var(--color-surface)] bg-[color:var(--color-surface)] px-2.5 font-[var(--font-enriqueta)] text-[1rem] leading-none text-[color:var(--color-foreground)] outline-none placeholder:text-[color:var(--color-muted)] md:text-[1.1rem]";
+
+const bookingTextareaClassName =
+  "min-h-[7.75rem] w-full resize-y border border-[color:var(--color-surface)] bg-[color:var(--color-surface)] px-2.5 py-2 font-[var(--font-enriqueta)] text-[1rem] leading-[1.2] text-[color:var(--color-foreground)] outline-none placeholder:text-[color:var(--color-muted)] md:min-h-[8.75rem] md:text-[1.1rem]";
+
 type BookingRequestFormProps = {
   selectedDateLabel: string;
   selectedShowLabel: string;
@@ -35,7 +44,7 @@ function BookingField({
 }: BookingFieldProps) {
   return (
     <label className="block space-y-1" htmlFor={id}>
-      <span className="block font-[var(--font-enriqueta)] text-[1.24rem] leading-none font-bold text-[color:var(--color-foreground)] md:text-[1.38rem]">
+      <span className={bookingLabelClassName}>
         {label}
       </span>
       <input
@@ -47,7 +56,7 @@ function BookingField({
         placeholder={placeholder}
         required={required}
         onChange={onChange}
-        className="h-12 w-full border border-[color:var(--color-surface)] bg-[color:var(--color-surface)] px-3 font-[var(--font-enriqueta)] text-[1rem] text-[color:var(--color-foreground)] outline-none placeholder:text-[color:var(--color-muted)] md:h-[3.35rem] md:text-[1.14rem]"
+        className={bookingInputClassName}
       />
     </label>
   );
@@ -144,7 +153,7 @@ export function BookingRequestForm({
   }
 
   return (
-    <section className="space-y-5 pt-4 md:space-y-6 md:pt-5">
+    <section className="space-y-3.5 pt-2 md:space-y-4 md:pt-3">
       <div className="space-y-1">
         <p className="font-[var(--font-enriqueta)] text-[1.2rem] leading-tight font-bold text-[color:var(--color-foreground)] md:text-[1.48rem]">
           Vybraný termín: {selectedDateLabel}
@@ -155,7 +164,7 @@ export function BookingRequestForm({
         <ShowMetadataBlock metadata={selectedShowMetadata} />
       </div>
 
-      <form className="space-y-3.5 md:space-y-4" onSubmit={handleSubmit}>
+      <form className="space-y-2.5 md:space-y-3" onSubmit={handleSubmit}>
         <BookingField
           id="booking-name"
           name="name"
@@ -175,7 +184,7 @@ export function BookingRequestForm({
 
         <div className="grid gap-4 md:grid-cols-2 md:gap-7">
           <label className="block space-y-1" htmlFor="booking-email">
-            <span className="block font-[var(--font-enriqueta)] text-[1.24rem] leading-none font-bold text-[color:var(--color-foreground)] md:text-[1.38rem]">
+            <span className={bookingLabelClassName}>
               e-mail
             </span>
             <input
@@ -186,12 +195,12 @@ export function BookingRequestForm({
               autoComplete="email"
               inputMode="email"
               onChange={handleContactChange}
-              className="h-12 w-full border border-[color:var(--color-surface)] bg-[color:var(--color-surface)] px-3 font-[var(--font-enriqueta)] text-[1rem] text-[color:var(--color-foreground)] outline-none md:h-[3.35rem] md:text-[1.14rem]"
+              className={bookingInputClassName}
             />
           </label>
 
           <label className="block space-y-1" htmlFor="booking-phone">
-            <span className="block font-[var(--font-enriqueta)] text-[1.24rem] leading-none font-bold text-[color:var(--color-foreground)] md:text-[1.38rem]">
+            <span className={bookingLabelClassName}>
               telefon
             </span>
             <input
@@ -202,7 +211,7 @@ export function BookingRequestForm({
               autoComplete="tel"
               inputMode="tel"
               onChange={handleContactChange}
-              className="h-12 w-full border border-[color:var(--color-surface)] bg-[color:var(--color-surface)] px-3 font-[var(--font-enriqueta)] text-[1rem] text-[color:var(--color-foreground)] outline-none md:h-[3.35rem] md:text-[1.14rem]"
+              className={bookingInputClassName}
             />
           </label>
 
@@ -223,7 +232,7 @@ export function BookingRequestForm({
         </div>
 
         <label className="block space-y-1" htmlFor="booking-note">
-          <span className="block font-[var(--font-enriqueta)] text-[1.24rem] leading-none font-bold text-[color:var(--color-foreground)] md:text-[1.38rem]">
+          <span className={bookingLabelClassName}>
             poznámka
           </span>
           <textarea
@@ -231,11 +240,11 @@ export function BookingRequestForm({
             name="note"
             rows={4}
             onChange={clearSubmitMessage}
-            className="min-h-36 w-full resize-y border border-[color:var(--color-surface)] bg-[color:var(--color-surface)] px-3 py-2 font-[var(--font-enriqueta)] text-[1rem] text-[color:var(--color-foreground)] outline-none md:min-h-44 md:text-[1.14rem]"
+            className={bookingTextareaClassName}
           />
         </label>
 
-        <div className="flex flex-col items-start gap-2 md:items-end">
+        <div className="flex flex-col items-end gap-2">
           {submitMessage ? (
             <p aria-live="polite" className="text-sm text-[color:var(--color-accent)]">
               {submitMessage}
@@ -243,7 +252,7 @@ export function BookingRequestForm({
           ) : null}
           <button
             type="submit"
-            className="min-w-[14rem] bg-[#79b726] px-5 py-2.5 font-[var(--font-enriqueta)] text-[1.32rem] leading-none text-white transition-opacity hover:opacity-92 md:min-w-[18.5rem] md:px-7 md:py-3 md:text-[1.7rem]"
+            className="min-w-[11.9rem] bg-[#79b726] px-[1.05rem] py-[0.6rem] font-[var(--font-enriqueta)] text-[1.12rem] leading-none text-white transition-opacity hover:opacity-92 md:min-w-[15.75rem] md:px-[1.5rem] md:py-[0.8rem] md:text-[1.45rem]"
           >
             odeslat poptávku
           </button>

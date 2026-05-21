@@ -66,12 +66,12 @@ export function BookingFilters({
           />
         </div>
 
-        <div className="space-y-0.5">
+        <div className="space-y-0.5 pt-2 flex flex-col items-center lg:block lg:pt-0">
           <div className="hidden h-[1.08rem] lg:block" aria-hidden="true" />
           <button
             type="button"
             onClick={onApplyPostcode}
-            className={`h-[2.45rem] w-full border px-2.5 font-[var(--font-enriqueta)] text-[0.98rem] leading-none md:text-[1.05rem] ${
+            className={`h-[2.45rem] w-[38%] min-w-[7rem] border px-2.5 font-[var(--font-enriqueta)] text-[0.98rem] leading-none md:w-full md:min-w-0 md:text-[1.05rem] ${
               isPostcodeValid
                 ? "border-[color:var(--color-accent)] bg-[color:var(--color-accent)] text-[color:var(--color-date-text)]"
                 : "border-[3px] border-[color:var(--color-accent)] bg-transparent text-[color:var(--color-muted)]"

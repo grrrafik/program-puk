@@ -26,13 +26,14 @@ type BookingCalendarProps = {
   todayDateKey: string;
 };
 
-const INITIAL_MONTH = createMonthDate(2026, 3);
-
 export function BookingCalendar({ shows, todayDateKey }: BookingCalendarProps) {
   const [selectedShow, setSelectedShow] = useState(shows[0]?.value ?? "any");
   const [postcode, setPostcode] = useState("");
   const [appliedPostcode, setAppliedPostcode] = useState("");
-  const [baseMonthDate, setBaseMonthDate] = useState(INITIAL_MONTH);
+  const [baseMonthDate, setBaseMonthDate] = useState(() => {
+    const [yearValue, monthValue] = todayDateKey.split("-");
+    return createMonthDate(Number(yearValue), Number(monthValue) - 1);
+  });
   const [postcodeMessage, setPostcodeMessage] = useState("");
   const [availabilityByDate, setAvailabilityByDate] =
     useState<BookingAvailabilityByDate>({});
@@ -42,6 +43,7 @@ export function BookingCalendar({ shows, todayDateKey }: BookingCalendarProps) {
   const [bookedDayMessage, setBookedDayMessage] = useState("");
   const requestSequenceRef = useRef(0);
   const bookedDayMessageTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bookingFormSectionRef = useRef<HTMLDivElement>(null);
 
   const visibleMonths = useMemo(
     () =>
@@ -211,6 +213,27 @@ export function BookingCalendar({ shows, todayDateKey }: BookingCalendarProps) {
     };
   }, []);
 
+  useEffect(() => {
+    if (
+      selectedDate === null ||
+      typeof window === "undefined" ||
+      !window.matchMedia("(max-width: 767px)").matches
+    ) {
+      return;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      bookingFormSectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [selectedDate]);
+
   return (
     <div className="space-y-3 md:space-y-3.5">
       <BookingFilters
@@ -229,7 +252,7 @@ export function BookingCalendar({ shows, todayDateKey }: BookingCalendarProps) {
         </p>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-3 md:gap-5 lg:gap-6">
+      <div className="mt-5 grid gap-4 md:mt-0 md:grid-cols-3 md:gap-5 lg:gap-6">
         {visibleMonths.map((month, index) => (
           <CalendarMonth
             key={month.key}
@@ -238,7 +261,7 @@ export function BookingCalendar({ shows, todayDateKey }: BookingCalendarProps) {
             selectedDateKey={selectedDateKey}
             onDayClick={handleDayClick}
             onUnavailableDayClick={handleUnavailableDayClick}
-            className={index === 0 ? "" : "hidden md:block"}
+            className={index === 0 ? "mx-4 md:mx-0" : "hidden md:block"}
           />
         ))}
       </div>
@@ -272,11 +295,13 @@ export function BookingCalendar({ shows, todayDateKey }: BookingCalendarProps) {
       </div>
 
       {selectedDate ? (
-        <BookingRequestForm
-          selectedDateLabel={formatSelectedBookingDate(selectedDate)}
-          selectedShowLabel={selectedShowSummary}
-          selectedShowMetadata={selectedShowMetadata}
-        />
+        <div ref={bookingFormSectionRef} className="pt-4 md:pt-0">
+          <BookingRequestForm
+            selectedDateLabel={formatSelectedBookingDate(selectedDate)}
+            selectedShowLabel={selectedShowSummary}
+            selectedShowMetadata={selectedShowMetadata}
+          />
+        </div>
       ) : null}
     </div>
   );
