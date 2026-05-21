@@ -297,6 +297,8 @@ export function BookingCalendar({ shows, todayDateKey }: BookingCalendarProps) {
       {selectedDate ? (
         <div ref={bookingFormSectionRef} className="pt-4 md:pt-0">
           <BookingRequestForm
+            postcode={appliedPostcode}
+            selectedDateKey={selectedDateKey ?? ""}
             selectedDateLabel={formatSelectedBookingDate(selectedDate)}
             selectedShowLabel={selectedShowSummary}
             selectedShowMetadata={selectedShowMetadata}

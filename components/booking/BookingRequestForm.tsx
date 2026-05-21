@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import type { BookingShowMetadata } from "@/lib/booking/types";
+import type { BookingRequestResponse, BookingShowMetadata } from "@/lib/booking/types";
 
 const bookingLabelClassName =
   "block font-[var(--font-enriqueta)] text-[1.08rem] leading-none font-bold text-[color:var(--color-foreground)] md:text-[1.22rem]";
@@ -14,6 +14,8 @@ const bookingTextareaClassName =
   "min-h-[7.75rem] w-full resize-y border border-[color:var(--color-surface)] bg-[color:var(--color-surface)] px-2.5 py-2 font-[var(--font-enriqueta)] text-[1rem] leading-[1.2] text-[color:var(--color-foreground)] outline-none placeholder:text-[color:var(--color-muted)] md:min-h-[8.75rem] md:text-[1.1rem]";
 
 type BookingRequestFormProps = {
+  postcode: string;
+  selectedDateKey: string;
   selectedDateLabel: string;
   selectedShowLabel: string;
   selectedShowMetadata: BookingShowMetadata | null;
@@ -31,6 +33,18 @@ type BookingFieldProps = {
   onChange?: () => void;
 };
 
+type CaptchaChallenge = {
+  left: number;
+  right: number;
+};
+
+function createCaptchaChallenge(): CaptchaChallenge {
+  return {
+    left: Math.floor(Math.random() * 6) + 2,
+    right: Math.floor(Math.random() * 6) + 2,
+  };
+}
+
 function BookingField({
   id,
   label,
@@ -44,9 +58,7 @@ function BookingField({
 }: BookingFieldProps) {
   return (
     <label className="block space-y-1" htmlFor={id}>
-      <span className={bookingLabelClassName}>
-        {label}
-      </span>
+      <span className={bookingLabelClassName}>{label}</span>
       <input
         id={id}
         name={name}
@@ -55,6 +67,31 @@ function BookingField({
         inputMode={inputMode}
         placeholder={placeholder}
         required={required}
+        onChange={onChange}
+        className={bookingInputClassName}
+      />
+    </label>
+  );
+}
+
+function CaptchaField({
+  challenge,
+  onChange,
+}: {
+  challenge: CaptchaChallenge;
+  onChange?: () => void;
+}) {
+  return (
+    <label className="block space-y-1" htmlFor="booking-captcha">
+      <span className={bookingLabelClassName}>kontrolní otázka</span>
+      <p className="text-[0.92rem] leading-[1.2] text-[color:var(--color-muted)] md:text-[1rem]">
+        Kolik je {challenge.left} + {challenge.right}?
+      </p>
+      <input
+        id="booking-captcha"
+        name="captchaAnswer"
+        inputMode="numeric"
+        required
         onChange={onChange}
         className={bookingInputClassName}
       />
@@ -106,50 +143,74 @@ function ShowMetadataBlock({ metadata }: { metadata: BookingShowMetadata | null 
 }
 
 export function BookingRequestForm({
+  postcode,
+  selectedDateKey,
   selectedDateLabel,
   selectedShowLabel,
   selectedShowMetadata,
 }: BookingRequestFormProps) {
+  const formRef = useRef<HTMLFormElement>(null);
   const [submitMessage, setSubmitMessage] = useState("");
-  const emailInputRef = useRef<HTMLInputElement>(null);
-  const phoneInputRef = useRef<HTMLInputElement>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [captchaChallenge, setCaptchaChallenge] = useState<CaptchaChallenge>({
+    left: 3,
+    right: 4,
+  });
+
+  useEffect(() => {
+    setCaptchaChallenge(createCaptchaChallenge());
+  }, []);
 
   function clearSubmitMessage() {
     setSubmitMessage("");
   }
 
-  function syncContactValidation() {
-    const emailValue = emailInputRef.current?.value.trim() ?? "";
-    const phoneValue = phoneInputRef.current?.value.trim() ?? "";
-    const contactMessage =
-      emailValue !== "" || phoneValue !== ""
-        ? ""
-        : "Vyplňte e-mail nebo telefon.";
-
-    if (emailInputRef.current) {
-      emailInputRef.current.setCustomValidity(contactMessage);
-    }
-
-    if (phoneInputRef.current) {
-      phoneInputRef.current.setCustomValidity(contactMessage);
-    }
-  }
-
-  function handleContactChange() {
-    syncContactValidation();
-    clearSubmitMessage();
-  }
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     clearSubmitMessage();
-    syncContactValidation();
 
     if (!event.currentTarget.reportValidity()) {
       return;
     }
 
-    setSubmitMessage("Formulář zatím není napojený na odesílání.");
+    const formData = new FormData(event.currentTarget);
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/booking-request", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          postcode,
+          selectedDateKey,
+          selectedShowLabel,
+          name: String(formData.get("name") ?? ""),
+          address: String(formData.get("address") ?? ""),
+          email: String(formData.get("email") ?? ""),
+          phone: String(formData.get("phone") ?? ""),
+          showStart: String(formData.get("showStart") ?? ""),
+          audienceCount: String(formData.get("audienceCount") ?? ""),
+          note: String(formData.get("note") ?? ""),
+          captchaLeft: captchaChallenge.left,
+          captchaRight: captchaChallenge.right,
+          captchaAnswer: String(formData.get("captchaAnswer") ?? ""),
+        }),
+      });
+      const payload = (await response.json()) as BookingRequestResponse;
+
+      setSubmitMessage(payload.message);
+
+      if (response.ok) {
+        formRef.current?.reset();
+      }
+    } catch {
+      setSubmitMessage("Poptávku se nepodařilo odeslat. Zkuste to prosím znovu později.");
+    } finally {
+      setCaptchaChallenge(createCaptchaChallenge());
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -164,7 +225,7 @@ export function BookingRequestForm({
         <ShowMetadataBlock metadata={selectedShowMetadata} />
       </div>
 
-      <form className="space-y-2.5 md:space-y-3" onSubmit={handleSubmit}>
+      <form ref={formRef} className="space-y-2.5 md:space-y-3" onSubmit={handleSubmit}>
         <BookingField
           id="booking-name"
           name="name"
@@ -179,50 +240,41 @@ export function BookingRequestForm({
           name="address"
           label="adresa"
           autoComplete="street-address"
+          required
           onChange={clearSubmitMessage}
         />
 
         <div className="grid gap-4 md:grid-cols-2 md:gap-7">
-          <label className="block space-y-1" htmlFor="booking-email">
-            <span className={bookingLabelClassName}>
-              e-mail
-            </span>
-            <input
-              ref={emailInputRef}
-              id="booking-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              onChange={handleContactChange}
-              className={bookingInputClassName}
-            />
-          </label>
+          <BookingField
+            id="booking-email"
+            name="email"
+            label="e-mail"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            required
+            onChange={clearSubmitMessage}
+          />
 
-          <label className="block space-y-1" htmlFor="booking-phone">
-            <span className={bookingLabelClassName}>
-              telefon
-            </span>
-            <input
-              ref={phoneInputRef}
-              id="booking-phone"
-              name="phone"
-              type="tel"
-              autoComplete="tel"
-              inputMode="tel"
-              onChange={handleContactChange}
-              className={bookingInputClassName}
-            />
-          </label>
+          <BookingField
+            id="booking-phone"
+            name="phone"
+            label="telefon"
+            type="tel"
+            autoComplete="tel"
+            inputMode="tel"
+            required
+            onChange={clearSubmitMessage}
+          />
 
           <BookingField
             id="booking-audience"
             name="audienceCount"
             label="počet diváků"
             inputMode="numeric"
-            required
             onChange={clearSubmitMessage}
           />
+
           <BookingField
             id="booking-show-start"
             name="showStart"
@@ -232,9 +284,7 @@ export function BookingRequestForm({
         </div>
 
         <label className="block space-y-1" htmlFor="booking-note">
-          <span className={bookingLabelClassName}>
-            poznámka
-          </span>
+          <span className={bookingLabelClassName}>poznámka</span>
           <textarea
             id="booking-note"
             name="note"
@@ -244,6 +294,8 @@ export function BookingRequestForm({
           />
         </label>
 
+        <CaptchaField challenge={captchaChallenge} onChange={clearSubmitMessage} />
+
         <div className="flex flex-col items-end gap-2">
           {submitMessage ? (
             <p aria-live="polite" className="text-sm text-[color:var(--color-accent)]">
@@ -252,9 +304,10 @@ export function BookingRequestForm({
           ) : null}
           <button
             type="submit"
-            className="min-w-[11.9rem] bg-[#79b726] px-[1.05rem] py-[0.6rem] font-[var(--font-enriqueta)] text-[1.12rem] leading-none text-white transition-opacity hover:opacity-92 md:min-w-[15.75rem] md:px-[1.5rem] md:py-[0.8rem] md:text-[1.45rem]"
+            disabled={isSubmitting}
+            className="min-w-[11.9rem] bg-[#79b726] px-[1.05rem] py-[0.6rem] font-[var(--font-enriqueta)] text-[1.12rem] leading-none text-white transition-opacity hover:opacity-92 disabled:cursor-default disabled:opacity-80 md:min-w-[15.75rem] md:px-[1.5rem] md:py-[0.8rem] md:text-[1.45rem]"
           >
-            odeslat poptávku
+            {isSubmitting ? "odesílání..." : "odeslat poptávku"}
           </button>
         </div>
       </form>

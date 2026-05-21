@@ -226,7 +226,7 @@ function getHaversineDistanceKm(origin: PostcodeCoordinate, destination: Postcod
   return earthRadiusKm * centralAngle;
 }
 
-async function getEstimatedRoadDistanceKm(postcode: string) {
+export async function getEstimatedRoadDistanceKm(postcode: string) {
   const database = await getPostcodeDatabase();
   const origin = getOriginCoordinate(database);
   const destination = getDestinationCoordinate(database, postcode);

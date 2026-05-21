@@ -68,3 +68,30 @@ export type BookingAvailabilityResponse = {
   availabilityByDate: BookingAvailabilityByDate;
   errorMessage?: string;
 };
+
+export type BookingSettings = {
+  primaryEmail: string;
+  backupEmail: string | null;
+  successMessage: string;
+  clientConfirmationTemplate: string;
+};
+
+export type BookingRequestPayload = {
+  selectedDateKey: string;
+  selectedShowLabel: string;
+  postcode: string;
+  name: string;
+  address: string;
+  email: string;
+  phone: string;
+  showStart: string;
+  audienceCount: string;
+  note: string;
+  captchaLeft: number;
+  captchaRight: number;
+  captchaAnswer: string;
+};
+
+export type BookingRequestResponse = {
+  message: string;
+};
