@@ -217,8 +217,7 @@ export async function POST(request: Request) {
 
     const normalizedClientEmail = normalizeValue(payload.email);
 
-    // TODO: enable client confirmation after verified Resend domain is configured.
-    if (false && isValidEmail(normalizedClientEmail)) {
+    if (isValidEmail(normalizedClientEmail)) {
       await sendEmail({
         subject: CLIENT_EMAIL_SUBJECT,
         text: fillClientConfirmationTemplate(

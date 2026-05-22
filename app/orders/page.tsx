@@ -44,6 +44,17 @@ export default async function OrdersPage() {
 
         <BookingCalendar shows={shows} todayDateKey={todayDateKey} />
       </section>
+
+      <footer className="mx-auto mt-14 max-w-[67rem] text-center text-[0.72rem] leading-[1.35] text-[#9e9e9e] md:mt-16">
+        <a
+          className="inline-block transition-colors hover:text-[#858585]"
+          href="https://adambarton.cz/"
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          © Objednávkový systém a program vytvořil Adam Bartoň
+        </a>
+      </footer>
     </main>
   );
 }
